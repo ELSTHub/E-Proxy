@@ -1,0 +1,23 @@
+[Unit]
+Description=E-Proxy explicit forward proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=eproxy
+Group=eproxy
+WorkingDirectory=/var/lib/eproxy
+ExecStart=/usr/local/bin/eproxy --config /etc/eproxy/eproxy.yaml
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/eproxy /etc/eproxy
+
+[Install]
+WantedBy=multi-user.target

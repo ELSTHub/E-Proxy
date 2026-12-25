@@ -46,6 +46,17 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o epr
 ./eproxy-linux-amd64 --config /etc/eproxy/eproxy.yaml
 ```
 
+### Install as a systemd service
+
+```bash
+sudo ./scripts/install.sh
+```
+
+The script installs the binary to `/usr/local/bin/eproxy`, creates the `eproxy`
+user, prepares `/etc/eproxy/eproxy.yaml` and `/var/lib/eproxy`, installs
+`deploy/eproxy.service` to `/etc/systemd/system/`, enables it and starts the
+service. Uninstall with `sudo ./scripts/install.sh --uninstall`.
+
 A commented `eproxy.yaml` template is created automatically on first start if the file is missing. On first start the console opens a setup wizard where you create the first administrator account and optionally adjust the database and listen addresses. No default credentials are shipped.
 
 Everything else can be configured from the web console (**Settings → Runtime & Access** / **Startup Config** / **Branding**), and the service can be restarted from there after startup config changes.
