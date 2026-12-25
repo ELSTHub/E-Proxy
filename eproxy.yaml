@@ -1,0 +1,9 @@
+# E-Proxy configuration file
+# Managed from the web console. CLI flags and environment variables override these values.
+http_addr: ":3128"
+socks_addr: ":1080"
+admin_addr: ":8082"
+db_driver: "sqlite"
+db_dsn: "eproxy.db"
+admin_allow: "192.168.20.215/32"
+trust_proxy: true
