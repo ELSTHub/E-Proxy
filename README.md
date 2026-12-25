@@ -131,6 +131,10 @@ go test ./...
 cd web && npm run typecheck
 ```
 
+### License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ---
 
 ## 简体中文
@@ -259,3 +263,7 @@ cd web && npm run dev
 go test ./...
 cd web && npm run typecheck
 ```
+
+### 开源许可
+
+本项目采用 [MIT 许可协议](LICENSE)。
