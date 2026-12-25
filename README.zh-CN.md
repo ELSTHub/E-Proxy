@@ -46,20 +46,72 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o epr
 ./eproxy-linux-amd64 --config /etc/eproxy/eproxy.yaml
 ```
 
-### 安装为 systemd 服务
+首次启动若配置文件不存在，会自动生成带注释的 `eproxy.yaml` 模板。首次打开控制台会进入初始化引导，创建首个管理员账号，并可选择调整数据库与监听地址。系统不内置任何默认账号密码。
+
+其余配置均可通过 Web 控制台完成（**系统设置 → 运行与访问 / 启动配置 / 品牌设置**），修改启动配置后可在控制台直接重启服务使其生效。
+
+## 部署方式
+
+### systemd（推荐）
+
+安装脚本可一键完成部署：
 
 ```bash
 sudo ./scripts/install.sh
 ```
 
-脚本会安装二进制到 `/usr/local/bin/eproxy`，创建 `eproxy` 用户，准备
-`/etc/eproxy/eproxy.yaml` 与 `/var/lib/eproxy`，将 `deploy/eproxy.service`
-安装到 `/etc/systemd/system/`，并启用、启动服务。卸载请执行
-`sudo ./scripts/install.sh --uninstall`。
+脚本会自动识别架构，将二进制安装到 `/usr/local/bin/eproxy`，创建 `eproxy`
+系统用户，准备 `/etc/eproxy/eproxy.yaml` 与 `/var/lib/eproxy`，并将
+`deploy/eproxy.service` 安装到 `/etc/systemd/system/eproxy.service`，随后启用并启动服务。
+默认根据 `uname -m` 选择 `amd64` / `arm64` 二进制；可通过 `BIN_SRC=/path/to/eproxy`
+指定自定义二进制。
 
-首次启动若配置文件不存在，会自动生成带注释的 `eproxy.yaml` 模板。首次打开控制台会进入初始化引导，创建首个管理员账号，并可选择调整数据库与监听地址。系统不内置任何默认账号密码。
+卸载（保留配置与数据）：
 
-其余配置均可通过 Web 控制台完成（**系统设置 → 运行与访问 / 启动配置 / 品牌设置**），修改启动配置后可在控制台直接重启服务使其生效。
+```bash
+sudo ./scripts/install.sh --uninstall
+```
+
+### 手动配置 systemd
+
+```bash
+sudo useradd --system --home-dir /var/lib/eproxy --shell /usr/sbin/nologin eproxy
+sudo install -d -o eproxy -g eproxy -m 0750 /var/lib/eproxy
+sudo install -d -m 0755 /etc/eproxy
+sudo install -m 0755 dist/eproxy-linux-amd64 /usr/local/bin/eproxy
+sudo install -m 0644 deploy/eproxy.service /etc/systemd/system/eproxy.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now eproxy
+```
+
+服务管理：
+
+```bash
+systemctl status eproxy
+journalctl -u eproxy -f
+systemctl restart eproxy
+```
+
+默认目录布局：配置 `/etc/eproxy/eproxy.yaml`（权限 `0600`，属主 root），
+数据与 SQLite 数据库位于 `/var/lib/eproxy`，服务单元为 `deploy/eproxy.service`。
+服务以 `eproxy` 用户运行，启用 `NoNewPrivileges`、`PrivateTmp`、`ProtectSystem=full`
+与 `ProtectHome` 等加固项。
+
+### Docker
+
+暂未内置 Dockerfile；最小运行镜像只需静态二进制与配置文件：
+
+```dockerfile
+FROM debian:stable-slim
+COPY dist/eproxy-linux-amd64 /usr/local/bin/eproxy
+COPY eproxy.yaml /etc/eproxy/eproxy.yaml
+WORKDIR /var/lib/eproxy
+EXPOSE 3128 1080 8080
+ENTRYPOINT ["/usr/local/bin/eproxy", "--config", "/etc/eproxy/eproxy.yaml"]
+```
+
+请记得发布 HTTP 代理端口、SOCKS5 端口与控制台端口，并挂载 `/var/lib/eproxy`
+（或配置 MySQL/PostgreSQL），以免容器重启后配置丢失。
 
 ## 配置文件
 

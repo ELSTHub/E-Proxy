@@ -46,20 +46,75 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o epr
 ./eproxy-linux-amd64 --config /etc/eproxy/eproxy.yaml
 ```
 
-### Install as a systemd service
+A commented `eproxy.yaml` template is created automatically on first start if the file is missing. On first start the console opens a setup wizard where you create the first administrator account and optionally adjust the database and listen addresses. No default credentials are shipped.
+
+Everything else can be configured from the web console (**Settings → Runtime & Access** / **Startup Config** / **Branding**), and the service can be restarted from there after startup config changes.
+
+## Deployment
+
+### Systemd (recommended)
+
+The install script handles everything in one step:
 
 ```bash
 sudo ./scripts/install.sh
 ```
 
-The script installs the binary to `/usr/local/bin/eproxy`, creates the `eproxy`
-user, prepares `/etc/eproxy/eproxy.yaml` and `/var/lib/eproxy`, installs
-`deploy/eproxy.service` to `/etc/systemd/system/`, enables it and starts the
-service. Uninstall with `sudo ./scripts/install.sh --uninstall`.
+It detects the architecture, installs the binary to `/usr/local/bin/eproxy`,
+creates the `eproxy` system user, prepares `/etc/eproxy/eproxy.yaml` and
+`/var/lib/eproxy`, installs `deploy/eproxy.service` to
+`/etc/systemd/system/eproxy.service`, then enables and starts the service.
+Binary architecture is selected from `uname -m` (`amd64` / `arm64`); set
+`BIN_SRC=/path/to/eproxy` to install a custom binary.
 
-A commented `eproxy.yaml` template is created automatically on first start if the file is missing. On first start the console opens a setup wizard where you create the first administrator account and optionally adjust the database and listen addresses. No default credentials are shipped.
+Uninstall (keeps config and data):
 
-Everything else can be configured from the web console (**Settings → Runtime & Access** / **Startup Config** / **Branding**), and the service can be restarted from there after startup config changes.
+```bash
+sudo ./scripts/install.sh --uninstall
+```
+
+### Manual systemd setup
+
+```bash
+sudo useradd --system --home-dir /var/lib/eproxy --shell /usr/sbin/nologin eproxy
+sudo install -d -o eproxy -g eproxy -m 0750 /var/lib/eproxy
+sudo install -d -m 0755 /etc/eproxy
+sudo install -m 0755 dist/eproxy-linux-amd64 /usr/local/bin/eproxy
+sudo install -m 0644 deploy/eproxy.service /etc/systemd/system/eproxy.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now eproxy
+```
+
+Service management:
+
+```bash
+systemctl status eproxy
+journalctl -u eproxy -f
+systemctl restart eproxy
+```
+
+Default layout: config `/etc/eproxy/eproxy.yaml` (mode `0600`, root-owned),
+data and SQLite database under `/var/lib/eproxy`, service unit
+`deploy/eproxy.service`. The unit runs as the `eproxy` user with
+`NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full`, and `ProtectHome`.
+
+### Docker
+
+No Dockerfile is bundled yet; a minimal runtime image only needs the static
+binary and a config file:
+
+```dockerfile
+FROM debian:stable-slim
+COPY dist/eproxy-linux-amd64 /usr/local/bin/eproxy
+COPY eproxy.yaml /etc/eproxy/eproxy.yaml
+WORKDIR /var/lib/eproxy
+EXPOSE 3128 1080 8080
+ENTRYPOINT ["/usr/local/bin/eproxy", "--config", "/etc/eproxy/eproxy.yaml"]
+```
+
+Remember to publish the HTTP proxy port, SOCKS5 port, and console port, and to
+mount `/var/lib/eproxy` (or configure MySQL/PostgreSQL) so configuration
+survives container restarts.
 
 ## Configuration file
 
