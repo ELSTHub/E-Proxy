@@ -22,7 +22,7 @@
 - **Web 控制台**：Vue 3 + TypeScript + Element Plus，中英文双语，`admin` / `readonly` 角色，JWT 会话，登录限流，审计日志，连接日志（搜索、CSV 导出、过期清理），ACL 测试，实时仪表盘。
 - **控制台来源 IP 白名单**：限制可访问管理界面的来源地址。
 - **品牌定制**：可在控制台上传 Logo/浏览器图标并自定义站点与登录页标题，无需重新编译。
-- **单二进制**：前端与数据库迁移均内嵌，静态编译、无 CGO，支持 Linux amd64/arm64。
+- **单二进制**：前端与数据库迁移均内嵌，静态编译、无 CGO，支持 Linux / macOS / Windows amd64/arm64。
 
 ## 构建
 
@@ -30,7 +30,8 @@
 
 ```bash
 ./scripts/build.sh
-# 输出：dist/eproxy-linux-amd64、dist/eproxy-linux-arm64
+# 输出：dist/eproxy-{linux,darwin,windows}-{amd64,arm64}
+# （Windows 二进制带 .exe 后缀）
 ```
 
 或手动构建：
@@ -168,7 +169,7 @@ curl -x socks5h://user:pass@proxy.example.com:1080 https://example.com
 ## 行为说明
 
 - HTTPS 仅做隧道转发，不解密内容。目的域名匹配基于 `CONNECT` 请求的主机名；HTTP 路径前缀规则对 HTTPS 与 SOCKS5 不生效。
-- 来源 MAC 通过本机内核邻居表（ARP/NDP）解析，仅对同网段客户端有效；跨路由流量会得到网关 MAC，因此 MAC 条件无法跨路由器匹配。
+- 来源 MAC 在 Linux 上通过本机内核邻居表（ARP/NDP）解析，其他平台禁用 MAC 解析并返回空值；仅对同网段客户端有效；跨路由流量会得到网关 MAC，因此 MAC 条件无法跨路由器匹配。
 - SQLite 为默认且推荐的单机选项；MySQL/PostgreSQL 通过 `--db-driver`/`--db-dsn` 选择，启动时自动迁移表结构。
 - 控制台默认以明文 HTTP 提供，如需暴露到可信网络之外，请置于 TLS 终止反向代理之后。
 - `admin_allow` 默认仅允许本机访问；如需远程访问控制台，请显式配置（或使用 `0.0.0.0/0,::/0` 允许所有）。

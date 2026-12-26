@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-	"syscall"
 	"time"
 
 	"eproxy/internal/acl"
@@ -32,7 +31,7 @@ var version = "1.0.0"
 
 func main() {
 	cfg := config.Parse(version)
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, cancel := signal.NotifyContext(context.Background(), shutdownSignals...)
 	defer cancel()
 
 	ensureConfigFile(cfg.ConfigPath)
@@ -178,19 +177,6 @@ func ensureConfigFile(path string) {
 		return
 	}
 	log.Printf("created default config file %s", path)
-}
-
-// restartProcess re-executes the current binary with the original arguments so
-// configuration file changes take effect.
-func restartProcess() {
-	exe, err := os.Executable()
-	if err != nil {
-		log.Printf("restart failed: %v", err)
-		return
-	}
-	if err := syscall.Exec(exe, os.Args, os.Environ()); err != nil {
-		log.Printf("restart exec failed: %v", err)
-	}
 }
 
 func ensureJWTSecret(settings *setting.Manager) error {

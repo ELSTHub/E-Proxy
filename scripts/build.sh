@@ -18,15 +18,24 @@ cd "$ROOT"
 mkdir -p "$OUT_DIR"
 
 build() {
-  local goarch="$1"
-  local out="$OUT_DIR/eproxy-linux-$goarch"
+  local goos="$1"
+  local goarch="$2"
+  local ext=""
+  if [ "$goos" = "windows" ]; then
+    ext=".exe"
+  fi
+  local out="$OUT_DIR/eproxy-$goos-$goarch$ext"
   echo "==> Building $out"
-  CGO_ENABLED=0 GOOS=linux GOARCH="$goarch" \
+  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$out" ./cmd/eproxy
 }
 
-build amd64
-build arm64
+build linux amd64
+build linux arm64
+build darwin amd64
+build darwin arm64
+build windows amd64
+build windows arm64
 
 echo "==> Done"
 ls -lh "$OUT_DIR"

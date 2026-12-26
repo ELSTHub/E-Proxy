@@ -22,7 +22,7 @@ A single-binary explicit forward proxy with ACL, risk detection, and an embedded
 - **Web console**: Vue 3 + TypeScript + Element Plus, bilingual (EN / 中文), `admin` / `readonly` roles, JWT sessions, login throttling, audit logs, connection logs with search, CSV export, and retention cleanup, ACL tester, dashboard with live metrics.
 - **Console source IP allowlist**: restrict who can access the management UI.
 - **Branding**: upload logo/favicon and customize site/login titles from the console without rebuilding.
-- **Single binary**: frontend and migrations are embedded; static, CGO-free build for Linux amd64/arm64.
+- **Single binary**: frontend and migrations are embedded; static, CGO-free build for Linux / macOS / Windows amd64/arm64.
 
 ## Build
 
@@ -30,7 +30,8 @@ Requirements: Go 1.23+ (module targets Go 1.25), Node.js 20+.
 
 ```bash
 ./scripts/build.sh
-# outputs: dist/eproxy-linux-amd64, dist/eproxy-linux-arm64
+# outputs: dist/eproxy-{linux,darwin,windows}-{amd64,arm64}
+# (Windows binaries use the .exe suffix)
 ```
 
 Or build manually:
@@ -171,7 +172,7 @@ curl -x socks5h://user:pass@proxy.example.com:1080 https://example.com
 ## Behavior notes
 
 - HTTPS is tunneled, not decrypted. Destination domain matching uses the `CONNECT` host; HTTP path-prefix rules are ignored for HTTPS and SOCKS5.
-- Source MAC is resolved from the local kernel neighbour table (ARP/NDP). It is only meaningful for on-link clients; routed traffic reports the gateway MAC, so MAC conditions will not match across routers.
+- Source MAC is resolved from the local kernel neighbour table (ARP/NDP) on Linux; on other platforms MAC resolution is disabled and returns empty. It is only meaningful for on-link clients; routed traffic reports the gateway MAC, so MAC conditions will not match across routers.
 - SQLite is the default and recommended single-node option; MySQL/PostgreSQL are selected via `--db-driver`/`--db-dsn` and are auto-migrated on start.
 - The console ships as plain HTTP. Put it behind a TLS-terminating reverse proxy when exposing it beyond a trusted network.
 - `admin_allow` defaults to localhost only; set it explicitly (or use `0.0.0.0/0,::/0` to allow all) if you access the console remotely.
